@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Parentheses Balance Checker</title>
+  <meta name="description" content="Check if parentheses, brackets, and braces in your expression are balanced. Includes a visual stack trace and real world use cases of parentheses balancing." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="logo-area">
+        <span class="logo-bracket">{</span>
+        <span class="logo-text">ParenChecker</span>
+        <span class="logo-bracket">}</span>
+      </div>
+      <p class="tagline">// a stack based parentheses validator</p>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- INPUT SECTION -->
+    <section class="card input-card" id="input-section">
+      <div class="card-label">// INPUT</div>
+      <label for="expr-input" class="input-label">Enter your expression</label>
+      <div class="input-row">
+        <textarea
+          id="expr-input"
+          class="expr-textarea"
+          placeholder="e.g.  { [ (a + b) * c ] / d }"
+          rows="3"
+          spellcheck="false"
+          autocomplete="off"
+        ></textarea>
+      </div>
+
+      <!-- Real-time validation bar -->
+      <div class="rt-bar" id="rt-bar">
+        <span class="rt-dot" id="rt-dot"></span>
+        <span class="rt-text" id="rt-text">Start typing to validate live...</span>
+        <span class="rt-depth" id="rt-depth"></span>
+      </div>
+
+      <div class="btn-row">
+        <button id="check-btn" class="btn btn-primary" onclick="runCheck()">Run Simulation</button>
+        <button id="clear-btn" class="btn btn-secondary" onclick="clearAll()">Clear</button>
+      </div>
+
+      <!-- quick example chips -->
+      <div class="examples-row">
+        <span class="examples-label">Try:</span>
+        <button class="chip" onclick="loadExample('{ [ (a + b) ] }')">{ [ (a+b) ] }</button>
+        <button class="chip" onclick="loadExample('( ( a + b )')">( ( a + b )</button>
+        <button class="chip" onclick="loadExample('[ { } ( ) ]')">[ { } ( ) ]</button>
+        <button class="chip" onclick="loadExample('int main() { return 0; }')">int main() {...}</button>
+        <button class="chip" onclick="loadExample('((()))')">((()))</button>
+        <button class="chip" onclick="loadExample('([)]')">([)]</button>
+      </div>
+    </section>
+
+    <!-- RESULT SECTION -->
+    <section class="card result-card hidden" id="result-section">
+      <div class="card-label">// RESULT</div>
+      <div id="result-display" class="result-display"></div>
+    </section>
+
+    <!-- SIMULATION SECTION -->
+    <section class="card sim-card hidden" id="sim-section">
+      <div class="card-label">// PDA SIMULATION</div>
+
+      <!-- State machine row -->
+      <div class="sim-states-wrap">
+        <div class="sim-states-label">States</div>
+        <div class="sim-states-row">
+          <div class="sim-state" id="state-qstart"><span>q</span><sub>start</sub></div>
+          <div class="sim-state-arrow">&#x27A4;</div>
+          <div class="sim-state" id="state-qloop"><span>q</span><sub>loop</sub></div>
+          <div class="sim-state-arrow">&#x27A4;</div>
+          <div class="sim-state sim-accept-node" id="state-qaccept"><span>q</span><sub>accept</sub></div>
+          <div class="sim-state-sep">|</div>
+          <div class="sim-state sim-reject-node" id="state-qreject"><span>q</span><sub>reject</sub></div>
+        </div>
+        <!-- visited state badges -->
+        <div class="sim-visited-row" id="sim-visited-row"></div>
+      </div>
+
+      <!-- Main sim body: stack | center | log -->
+      <div class="sim-body">
+
+        <!-- Stack visual -->
+        <div class="sim-stack-panel">
+          <div class="sim-panel-label">Stack</div>
+          <div class="sim-stack-visual" id="sim-stack-visual">
+            <!-- cells rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Center: input ribbon + step info + controls -->
+        <div class="sim-center-panel">
+          <div class="sim-panel-label">Input</div>
+          <div class="sim-input-ribbon" id="sim-input-ribbon"></div>
+          <div class="sim-step-counter" id="sim-step-counter">Step 0 / 0</div>
+          <div class="sim-action-label" id="sim-action-label"></div>
+          <div class="sim-controls">
+            <button class="btn btn-secondary sim-btn" id="sim-btn-first" onclick="simGo(0)" title="First">&#x23EE;</button>
+            <button class="btn btn-secondary sim-btn" id="sim-btn-prev" onclick="simPrev()" title="Previous">&#x25C0;</button>
+            <button class="btn btn-secondary sim-btn" id="sim-btn-play" onclick="simTogglePlay()" title="Play/Pause">&#x25B6;</button>
+            <button class="btn btn-secondary sim-btn" id="sim-btn-next" onclick="simNext()" title="Next">&#x25B6;&#x25B6;</button>
+            <button class="btn btn-secondary sim-btn" id="sim-btn-last" onclick="simGo(simSteps.length - 1)" title="Last">&#x23ED;</button>
+          </div>
+        </div>
+
+        <!-- Error log -->
+        <div class="sim-log-panel">
+          <div class="sim-panel-label">Event Log</div>
+          <div class="sim-log" id="sim-log"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ALGORITHM SECTION -->
+    <section class="card algo-card" id="algo-section">
+      <div class="card-label">// HOW IT WORKS</div>
+      <h2 class="algo-title">Push-Down Automaton (PDA)</h2>
+      <p class="algo-desc">
+        A <strong>Push-Down Automaton</strong> is a theoretical computing model that extends a finite automaton with a <strong>stack</strong>.
+        Unlike a regular finite automaton, the PDA can remember an unbounded amount of information by pushing and popping symbols on its stack.
+        Balanced parentheses cannot be recognised by any finite automaton alone because the machine would need to remember an arbitrary number of open brackets.
+        The stack is exactly what gives the PDA that memory, making it the right formal model for this problem.
+      </p>
+
+      <!-- Formal Definition -->
+      <div class="pda-block">
+        <div class="pda-block-header">Formal Definition &nbsp;&mdash;&nbsp; 7-Tuple</div>
+        <div class="pda-tuple">
+          <span class="tuple-label">M</span>
+          <span class="tuple-eq">=</span>
+          <span class="tuple-val">( Q , &Sigma; , &Gamma; , &delta; , q<sub>0</sub> , Z<sub>0</sub> , F )</span>
+        </div>
+        <div class="tuple-grid">
+          <div class="tuple-row">
+            <div class="tuple-sym">Q</div>
+            <div class="tuple-name">States</div>
+            <div class="tuple-desc">{ q<sub>start</sub> , q<sub>loop</sub> , q<sub>accept</sub> }</div>
+          </div>
+          <div class="tuple-row">
+            <div class="tuple-sym">&Sigma;</div>
+            <div class="tuple-name">Input alphabet</div>
+            <div class="tuple-desc">{ ( , ) , [ , ] , { , } }</div>
+          </div>
+          <div class="tuple-row">
+            <div class="tuple-sym">&Gamma;</div>
+            <div class="tuple-name">Stack alphabet</div>
+            <div class="tuple-desc">{ ( , [ , { , <span class="bottom-sym">&#8869;</span> }&nbsp;&nbsp;<span class="tuple-note">(&#8869; is the bottom-of-stack marker)</span></div>
+          </div>
+          <div class="tuple-row">
+            <div class="tuple-sym">&delta;</div>
+            <div class="tuple-name">Transition function</div>
+            <div class="tuple-desc">See transition table below</div>
+          </div>
+          <div class="tuple-row">
+            <div class="tuple-sym">q<sub>0</sub></div>
+            <div class="tuple-name">Start state</div>
+            <div class="tuple-desc">q<sub>start</sub></div>
+          </div>
+          <div class="tuple-row">
+            <div class="tuple-sym">Z<sub>0</sub></div>
+            <div class="tuple-name">Initial stack symbol</div>
+            <div class="tuple-desc"><span class="bottom-sym">&#8869;</span>&nbsp; (pre-loaded on stack before any input is read)</div>
+          </div>
+          <div class="tuple-row">
+            <div class="tuple-sym">F</div>
+            <div class="tuple-name">Accept states</div>
+            <div class="tuple-desc">{ q<sub>accept</sub> }</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- State Diagram -->
+      <div class="pda-block">
+        <div class="pda-block-header">State Diagram</div>
+        <div class="state-diagram">
+
+          <div class="sd-node sd-start" id="sd-qstart">
+            <div class="sd-arrow-in">&#x27A4;</div>
+            <div class="sd-circle">q<sub>start</sub></div>
+            <div class="sd-label">start</div>
+          </div>
+
+          <div class="sd-edge">
+            <div class="sd-edge-label">&epsilon; , &epsilon; / &epsilon;<br><span class="sd-sublabel">init &rarr; push &#8869;</span></div>
+            <div class="sd-arrow">&#x27A4;</div>
+          </div>
+
+          <div class="sd-node sd-loop" id="sd-qloop">
+            <div class="sd-circle sd-has-loop">q<sub>loop</sub>
+              <div class="sd-self-loop-label">push / pop on brackets</div>
+            </div>
+            <div class="sd-label">read &amp; process</div>
+          </div>
+
+          <div class="sd-edge">
+            <div class="sd-edge-label">&epsilon; , &#8869; / &#8869;<br><span class="sd-sublabel">stack empty &rarr; accept</span></div>
+            <div class="sd-arrow">&#x27A4;</div>
+          </div>
+
+          <div class="sd-node sd-accept" id="sd-qaccept">
+            <div class="sd-circle sd-double">q<sub>accept</sub></div>
+            <div class="sd-label">accept</div>
+          </div>
+
+        </div>
+        <p class="sd-note">
+          q<sub>loop</sub> loops on itself for every bracket it reads. It only moves to q<sub>accept</sub> via an &epsilon; (empty string) transition
+          when the only remaining stack symbol is the bottom marker &#8869;, meaning all brackets have been matched.
+          Any undefined transition leads to implicit rejection.
+        </p>
+      </div>
+
+      <!-- Transition Table -->
+      <div class="pda-block">
+        <div class="pda-block-header">Transition Function &nbsp;&delta;&nbsp; &mdash;&nbsp; &delta;( state , input , stack top ) = ( new state , stack action )</div>
+        <div class="trace-scroll-wrap">
+          <table class="pda-table">
+            <thead>
+              <tr>
+                <th>Current State</th>
+                <th>Input read</th>
+                <th>Stack top</th>
+                <th>New State</th>
+                <th>Stack action</th>
+                <th>Meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>q<sub>start</sub></td>
+                <td class="td-sym">&epsilon;</td>
+                <td class="td-sym">&#8869;</td>
+                <td>q<sub>loop</sub></td>
+                <td class="td-sym">keep &#8869;</td>
+                <td class="td-meaning">Initialise. Move into the reading state.</td>
+              </tr>
+              <tr>
+                <td>q<sub>loop</sub></td>
+                <td class="td-sym">( or [ or {</td>
+                <td class="td-sym">any A</td>
+                <td>q<sub>loop</sub></td>
+                <td class="action-push td-sym">push bracket</td>
+                <td class="td-meaning">Opening bracket seen. Push it. Remember it for later.</td>
+              </tr>
+              <tr>
+                <td>q<sub>loop</sub></td>
+                <td class="td-sym">)</td>
+                <td class="td-sym">(</td>
+                <td>q<sub>loop</sub></td>
+                <td class="action-pop td-sym">pop</td>
+                <td class="td-meaning">Closing ) matches top (. Pop the pair off.</td>
+              </tr>
+              <tr>
+                <td>q<sub>loop</sub></td>
+                <td class="td-sym">]</td>
+                <td class="td-sym">[</td>
+                <td>q<sub>loop</sub></td>
+                <td class="action-pop td-sym">pop</td>
+                <td class="td-meaning">Closing ] matches top [. Pop the pair off.</td>
+              </tr>
+              <tr>
+                <td>q<sub>loop</sub></td>
+                <td class="td-sym">}</td>
+                <td class="td-sym">{</td>
+                <td>q<sub>loop</sub></td>
+                <td class="action-pop td-sym">pop</td>
+                <td class="td-meaning">Closing } matches top {. Pop the pair off.</td>
+              </tr>
+              <tr class="tr-reject">
+                <td>q<sub>loop</sub></td>
+                <td class="td-sym">) or ] or }</td>
+                <td class="td-sym">non-matching top</td>
+                <td class="action-error">q<sub>reject</sub></td>
+                <td class="action-error td-sym">halt</td>
+                <td class="td-meaning">Mismatch. No valid transition exists. The machine dies.</td>
+              </tr>
+              <tr class="tr-reject">
+                <td>q<sub>loop</sub></td>
+                <td class="td-sym">) or ] or }</td>
+                <td class="td-sym">&#8869;</td>
+                <td class="action-error">q<sub>reject</sub></td>
+                <td class="action-error td-sym">halt</td>
+                <td class="td-meaning">Closing bracket found but stack is empty. Reject.</td>
+              </tr>
+              <tr class="tr-accept">
+                <td>q<sub>loop</sub></td>
+                <td class="td-sym">&epsilon;</td>
+                <td class="td-sym">&#8869;</td>
+                <td class="action-done">q<sub>accept</sub></td>
+                <td class="action-done td-sym">keep &#8869;</td>
+                <td class="td-meaning">Input exhausted. Stack empty. All brackets matched. Accept.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Worked Example -->
+      <div class="pda-block">
+        <div class="pda-block-header">Worked Example &nbsp;&mdash;&nbsp; input: &nbsp;<code class="ex-input">( &nbsp;[ &nbsp;] &nbsp;)</code></div>
+        <p class="ex-desc">
+          The PDA reads the input left to right. At each step, we show the current state, the symbol being read,
+          the top of the stack, the action taken, and the resulting stack. The stack is shown with the top at the left.
+        </p>
+        <div class="trace-scroll-wrap">
+          <table class="pda-table example-table">
+            <thead>
+              <tr>
+                <th>Step</th>
+                <th>State</th>
+                <th>Input read</th>
+                <th>Stack top</th>
+                <th>Action</th>
+                <th>Stack after &nbsp;<span class="stack-top-note">(top &rarr; bottom)</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>0</td>
+                <td>q<sub>start</sub></td>
+                <td class="td-sym">&epsilon;</td>
+                <td class="td-sym">&#8869;</td>
+                <td>Initialise. Move to q<sub>loop</sub>.</td>
+                <td><span class="stack-item">&#8869;</span></td>
+              </tr>
+              <tr>
+                <td>1</td>
+                <td>q<sub>loop</sub></td>
+                <td class="td-sym char-cell">(</td>
+                <td class="td-sym">&#8869;</td>
+                <td class="action-push">Push <strong>(</strong> onto stack.</td>
+                <td><span class="stack-item">(</span> <span class="stack-item">&#8869;</span></td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td>q<sub>loop</sub></td>
+                <td class="td-sym char-cell">[</td>
+                <td class="td-sym">(</td>
+                <td class="action-push">Push <strong>[</strong> onto stack.</td>
+                <td><span class="stack-item">[</span> <span class="stack-item">(</span> <span class="stack-item">&#8869;</span></td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td>q<sub>loop</sub></td>
+                <td class="td-sym char-cell">]</td>
+                <td class="td-sym">[</td>
+                <td class="action-pop">Top is <strong>[</strong>, matches <strong>]</strong>. Pop.</td>
+                <td><span class="stack-item">(</span> <span class="stack-item">&#8869;</span></td>
+              </tr>
+              <tr>
+                <td>4</td>
+                <td>q<sub>loop</sub></td>
+                <td class="td-sym char-cell">)</td>
+                <td class="td-sym">(</td>
+                <td class="action-pop">Top is <strong>(</strong>, matches <strong>)</strong>. Pop.</td>
+                <td><span class="stack-item">&#8869;</span></td>
+              </tr>
+              <tr class="tr-accept">
+                <td>5</td>
+                <td>q<sub>loop</sub></td>
+                <td class="td-sym">&epsilon; &nbsp;<span class="td-note">(end)</span></td>
+                <td class="td-sym">&#8869;</td>
+                <td class="action-done">Input done. Only &#8869; on stack. Move to q<sub>accept</sub>.</td>
+                <td><span class="stack-item">&#8869;</span></td>
+              </tr>
+              <tr class="tr-accept">
+                <td></td>
+                <td class="action-done"><strong>q<sub>accept</sub></strong></td>
+                <td colspan="4" class="action-done"><strong>&#10003; ACCEPTED</strong> &nbsp; The string ( [ ] ) is in the language of balanced brackets.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="ex-insight-row">
+          <div class="ex-insight">
+            <span class="ei-icon">&#128204;</span>
+            <p>Every opening bracket <strong>pushes</strong> to the stack, keeping it in memory for when its matching closer is eventually encountered.</p>
+          </div>
+          <div class="ex-insight">
+            <span class="ei-icon">&#128205;</span>
+            <p>Every closing bracket <strong>pops</strong> the stack. The PDA only continues if the popped symbol was the correct match. Otherwise it halts and rejects.</p>
+          </div>
+          <div class="ex-insight">
+            <span class="ei-icon">&#9989;</span>
+            <p>Acceptance happens on an <strong>&epsilon; transition</strong> once input is consumed and the stack holds only the bottom marker &#8869;.</p>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- STEP TRACE SECTION -->
+    <section class="card trace-card hidden" id="trace-section">
+      <div class="card-label">// STACK TRACE</div>
+      <h2 class="trace-title">Step by step execution</h2>
+      <div class="trace-scroll-wrap">
+        <table class="trace-table" id="trace-table">
+          <thead>
+            <tr>
+              <th>Step</th>
+              <th>Character</th>
+              <th>Action</th>
+              <th>Stack State</th>
+            </tr>
+          </thead>
+          <tbody id="trace-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- USE CASES SECTION -->
+    <section class="usecases-section" id="usecases">
+      <div class="section-header">
+        <div class="card-label">// TFC MAPPING</div>
+        <h2 class="section-title">Where Parentheses Balancing Is Used</h2>
+        <p class="section-sub">
+          The same stack algorithm powering this tool is the backbone of many systems you interact with every day.
+          Here is a brief look at some of the most important use cases.
+        </p>
+      </div>
+
+      <div class="usecase-grid">
+
+        <div class="usecase-card" id="uc-compiler">
+          <div class="uc-icon">⚙️</div>
+          <h3>Compilers and Interpreters</h3>
+          <p>
+            Every programming language compiler performs parentheses balancing as part of its syntax analysis phase.
+            When you write code in C, Java, or Python, the compiler scans the source code and uses a stack to verify
+            that all brackets, parentheses, and braces are correctly matched and nested. A mismatch is immediately
+            flagged as a syntax error. Without this check, the compiler cannot build a valid abstract syntax tree
+            and the program cannot run.
+          </p>
+        </div>
+
+        <div class="usecase-card" id="uc-editor">
+          <div class="uc-icon">📝</div>
+          <h3>Code Editors and IDEs</h3>
+          <p>
+            Tools like Visual Studio Code, IntelliJ IDEA, and Vim use live parentheses balancing to provide
+            real time feedback. Features like bracket highlighting, auto closing of brackets, and error squiggles
+            all rely on this algorithm running continuously as you type. The editor tracks a stack of open brackets
+            and immediately reports when a closing bracket does not match the most recently opened one.
+          </p>
+        </div>
+
+        <div class="usecase-card" id="uc-math">
+          <div class="uc-icon">∑</div>
+          <h3>Mathematical Expression Evaluators</h3>
+          <p>
+            Scientific calculators and math libraries like SymPy or Wolfram Alpha validate parentheses before
+            evaluating any expression. An expression like <code>((a + b) * c</code> has no defined value because the
+            outermost parenthesis is never closed. Balancing checks must be done first so that the correct order of
+            operations can be determined without ambiguity during the evaluation step.
+          </p>
+        </div>
+
+        <div class="usecase-card" id="uc-html">
+          <div class="uc-icon">🌐</div>
+          <h3>HTML and XML Parsers</h3>
+          <p>
+            Web browsers parse HTML using a similar concept. Opening tags like <code>&lt;div&gt;</code> must be matched
+            by closing tags like <code>&lt;/div&gt;</code> in the correct nesting order. A stack is used to track open
+            tags and verify that each closing tag corresponds to the most recently opened one. Browsers that encounter
+            mismatched tags attempt to recover, but the results are often broken layouts or invisible content.
+          </p>
+        </div>
+
+        <div class="usecase-card" id="uc-json">
+          <div class="uc-icon">{ }</div>
+          <h3>JSON and Configuration File Validation</h3>
+          <p>
+            Any tool that parses JSON, YAML, or TOML configuration files checks bracket and brace balance before
+            interpreting the data. APIs returning JSON, package managers reading configuration files, and database
+            engines processing query results all depend on this. A single unmatched brace in a JSON file causes
+            the entire file to be rejected, preventing faulty configuration from being applied to a system.
+          </p>
+        </div>
+
+        <div class="usecase-card" id="uc-undo">
+          <div class="uc-icon">↩</div>
+          <h3>Undo and Redo Systems</h3>
+          <p>
+            Undo and redo functionality in applications uses two stacks operating together. While not strictly
+            parentheses balancing, the underlying stack principle is identical: every action is pushed onto the
+            undo stack. When you undo, the action is popped and pushed to the redo stack. The same LIFO logic
+            that checks bracket nesting is what makes your Ctrl+Z and Ctrl+Y work correctly in every application.
+          </p>
+        </div>
+
+        <div class="usecase-card" id="uc-db">
+          <div class="uc-icon">🗄</div>
+          <h3>Database Query Parsers</h3>
+          <p>
+            SQL query engines validate parentheses in complex queries before executing them. Nested subqueries,
+            function calls, and conditional expressions all use parentheses to define scope and precedence.
+            A database server receiving a query with unbalanced parentheses returns a parse error immediately,
+            without touching any data. This validation protects the engine from attempting to interpret
+            structurally invalid instructions.
+          </p>
+        </div>
+
+        <div class="usecase-card" id="uc-lisp">
+          <div class="uc-icon">λ</div>
+          <h3>Functional and LISP Style Languages</h3>
+          <p>
+            Languages like Lisp, Clojure, and Scheme are built entirely around nested parentheses as their
+            fundamental syntax. Every function call, every definition, and every expression is wrapped in
+            parentheses. The interpreter reads these as a tree structure by walking the bracket nesting
+            using a stack. Getting the parentheses right is not just a style issue in these languages,
+            it is the entire grammar of the language itself.
+          </p>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p class="footer-sub">parentheses balance checker (1BF24CS026, 1BF24CS028, 1BF224CS031, 1BF24CS033)</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
