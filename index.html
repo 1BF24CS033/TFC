@@ -158,7 +158,7 @@
           <div class="tuple-row">
             <div class="tuple-sym">&Gamma;</div>
             <div class="tuple-name">Stack alphabet</div>
-            <div class="tuple-desc">{ ( , [ , { , <span class="bottom-sym">&#8869;</span> }&nbsp;&nbsp;<span class="tuple-note">(&#8869; is the bottom-of-stack marker)</span></div>
+            <div class="tuple-desc">{ ( , [ , { , <span class="bottom-sym">Zo</span> }&nbsp;&nbsp;<span class="tuple-note">(Zo is the bottom-of-stack marker)</span></div>
           </div>
           <div class="tuple-row">
             <div class="tuple-sym">&delta;</div>
@@ -173,7 +173,7 @@
           <div class="tuple-row">
             <div class="tuple-sym">Z<sub>0</sub></div>
             <div class="tuple-name">Initial stack symbol</div>
-            <div class="tuple-desc"><span class="bottom-sym">&#8869;</span>&nbsp; (pre-loaded on stack before any input is read)</div>
+            <div class="tuple-desc"><span class="bottom-sym">Zo</span>&nbsp; (pre-loaded on stack before any input is read)</div>
           </div>
           <div class="tuple-row">
             <div class="tuple-sym">F</div>
@@ -195,7 +195,7 @@
           </div>
 
           <div class="sd-edge">
-            <div class="sd-edge-label">&epsilon; , &epsilon; / &epsilon;<br><span class="sd-sublabel">init &rarr; push &#8869;</span></div>
+            <div class="sd-edge-label">&epsilon; , &epsilon; / &epsilon;<br><span class="sd-sublabel">init &rarr; push Zo</span></div>
             <div class="sd-arrow">&#x27A4;</div>
           </div>
 
@@ -207,7 +207,7 @@
           </div>
 
           <div class="sd-edge">
-            <div class="sd-edge-label">&epsilon; , &#8869; / &#8869;<br><span class="sd-sublabel">stack empty &rarr; accept</span></div>
+            <div class="sd-edge-label">&epsilon; , Zo / Zo<br><span class="sd-sublabel">stack empty &rarr; accept</span></div>
             <div class="sd-arrow">&#x27A4;</div>
           </div>
 
@@ -219,7 +219,7 @@
         </div>
         <p class="sd-note">
           q<sub>loop</sub> loops on itself for every bracket it reads. It only moves to q<sub>accept</sub> via an &epsilon; (empty string) transition
-          when the only remaining stack symbol is the bottom marker &#8869;, meaning all brackets have been matched.
+          when the only remaining stack symbol is the bottom marker Zo, meaning all brackets have been matched.
           Any undefined transition leads to implicit rejection.
         </p>
       </div>
@@ -243,9 +243,9 @@
               <tr>
                 <td>q<sub>start</sub></td>
                 <td class="td-sym">&epsilon;</td>
-                <td class="td-sym">&#8869;</td>
+                <td class="td-sym">Zo</td>
                 <td>q<sub>loop</sub></td>
-                <td class="td-sym">keep &#8869;</td>
+                <td class="td-sym">keep Zo</td>
                 <td class="td-meaning">Initialise. Move into the reading state.</td>
               </tr>
               <tr>
@@ -291,7 +291,7 @@
               <tr class="tr-reject">
                 <td>q<sub>loop</sub></td>
                 <td class="td-sym">) or ] or }</td>
-                <td class="td-sym">&#8869;</td>
+                <td class="td-sym">Zo</td>
                 <td class="action-error">q<sub>reject</sub></td>
                 <td class="action-error td-sym">halt</td>
                 <td class="td-meaning">Closing bracket found but stack is empty. Reject.</td>
@@ -299,9 +299,9 @@
               <tr class="tr-accept">
                 <td>q<sub>loop</sub></td>
                 <td class="td-sym">&epsilon;</td>
-                <td class="td-sym">&#8869;</td>
+                <td class="td-sym">Zo</td>
                 <td class="action-done">q<sub>accept</sub></td>
-                <td class="action-done td-sym">keep &#8869;</td>
+                <td class="action-done td-sym">keep Zo</td>
                 <td class="td-meaning">Input exhausted. Stack empty. All brackets matched. Accept.</td>
               </tr>
             </tbody>
@@ -333,17 +333,17 @@
                 <td>0</td>
                 <td>q<sub>start</sub></td>
                 <td class="td-sym">&epsilon;</td>
-                <td class="td-sym">&#8869;</td>
+                <td class="td-sym">Zo</td>
                 <td>Initialise. Move to q<sub>loop</sub>.</td>
-                <td><span class="stack-item">&#8869;</span></td>
+                <td><span class="stack-item">Zo</span></td>
               </tr>
               <tr>
                 <td>1</td>
                 <td>q<sub>loop</sub></td>
                 <td class="td-sym char-cell">(</td>
-                <td class="td-sym">&#8869;</td>
+                <td class="td-sym">Zo</td>
                 <td class="action-push">Push <strong>(</strong> onto stack.</td>
-                <td><span class="stack-item">(</span> <span class="stack-item">&#8869;</span></td>
+                <td><span class="stack-item">(</span> <span class="stack-item">Zo</span></td>
               </tr>
               <tr>
                 <td>2</td>
@@ -351,7 +351,7 @@
                 <td class="td-sym char-cell">[</td>
                 <td class="td-sym">(</td>
                 <td class="action-push">Push <strong>[</strong> onto stack.</td>
-                <td><span class="stack-item">[</span> <span class="stack-item">(</span> <span class="stack-item">&#8869;</span></td>
+                <td><span class="stack-item">[</span> <span class="stack-item">(</span> <span class="stack-item">Zo</span></td>
               </tr>
               <tr>
                 <td>3</td>
@@ -359,7 +359,7 @@
                 <td class="td-sym char-cell">]</td>
                 <td class="td-sym">[</td>
                 <td class="action-pop">Top is <strong>[</strong>, matches <strong>]</strong>. Pop.</td>
-                <td><span class="stack-item">(</span> <span class="stack-item">&#8869;</span></td>
+                <td><span class="stack-item">(</span> <span class="stack-item">Zo</span></td>
               </tr>
               <tr>
                 <td>4</td>
@@ -367,15 +367,15 @@
                 <td class="td-sym char-cell">)</td>
                 <td class="td-sym">(</td>
                 <td class="action-pop">Top is <strong>(</strong>, matches <strong>)</strong>. Pop.</td>
-                <td><span class="stack-item">&#8869;</span></td>
+                <td><span class="stack-item">Zo</span></td>
               </tr>
               <tr class="tr-accept">
                 <td>5</td>
                 <td>q<sub>loop</sub></td>
                 <td class="td-sym">&epsilon; &nbsp;<span class="td-note">(end)</span></td>
-                <td class="td-sym">&#8869;</td>
-                <td class="action-done">Input done. Only &#8869; on stack. Move to q<sub>accept</sub>.</td>
-                <td><span class="stack-item">&#8869;</span></td>
+                <td class="td-sym">Zo</td>
+                <td class="action-done">Input done. Only Zo on stack. Move to q<sub>accept</sub>.</td>
+                <td><span class="stack-item">Zo</span></td>
               </tr>
               <tr class="tr-accept">
                 <td></td>
@@ -396,7 +396,7 @@
           </div>
           <div class="ex-insight">
             <span class="ei-icon">&#9989;</span>
-            <p>Acceptance happens on an <strong>&epsilon; transition</strong> once input is consumed and the stack holds only the bottom marker &#8869;.</p>
+            <p>Acceptance happens on an <strong>&epsilon; transition</strong> once input is consumed and the stack holds only the bottom marker Zo.</p>
           </div>
         </div>
       </div>
